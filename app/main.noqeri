@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: Apache-2.0
+// Pure Noqeri interactive zero-Node full website with CSRF-protected form & session actions.
+import "noqeri/ui" as ui
+
+let requests = 0
+let lastNote = "Ready"
+let lastEmail = "team@noqeri.dev"
+
+theme {
+    primary: "#fb5607"
+    background: "#f8fafc"
+    surface: "#ffffff"
+    text: "#182333"
+    radius: 12
+}
+
+route "/" {
+    main class: "nui-root" {
+        div class: "nui-container nui-stack" {
+            ui.NavLink("Home", "/")
+            ui.NavLink("Security", "/security")
+            ui.PageHeader("NOQERI WEB FRAMEWORK", "Zero-Node Full Website", "Live routes, session state, validation, and strict security headers without Node.js.")
+            ui.SecurityBadge("Zero Node.js / CSRF Protected")
+            p class: "nui-lead" { "Verified interactions: " + requests }
+            button class: "nui-button" on.click { requests = requests + 1 } { "Record health ping" }
+            form on.submit {
+                validate(note, 2, 120)
+                validate(contactEmail, 3, 120)
+                lastNote = form.note
+                lastEmail = form.contactEmail
+            } {
+                div class: "nui-field" {
+                    label for: "contactEmail" class: "nui-label" { "Contact Email" }
+                    input type: "email" name: "contactEmail" id: "contactEmail" class: "nui-input" required: true {}
+                }
+                div class: "nui-field" {
+                    label for: "note" class: "nui-label" { "Status Note" }
+                    input type: "text" name: "note" id: "note" class: "nui-input" required: true {}
+                }
+                button type: "submit" class: "nui-button" { "Publish status" }
+            }
+            ui.SecurityAlert("Last verified submission", lastNote)
+            p class: "nui-text" { "Maintainer: " + lastEmail }
+        }
+    }
+}
+
+route "/security" {
+    main class: "nui-root" {
+        div class: "nui-container nui-stack" {
+            ui.PageHeader("SECURITY AUDIT", "Headers & Isolation", "Enforces COOP, CORP, X-Frame-Options DENY, Permissions-Policy, and CSP.")
+            ui.PolicyBanner("Strict Transport & CSRF Replay Defense", "One-time CSRF tokens prevent replay attacks and reject cross-origin POST requests.")
+            ui.LinkButton("Return Home", "/")
+        }
+    }
+}

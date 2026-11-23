@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: Apache-2.0
+module noqeri.web
+
+record WebSecurityPolicy {
+    cspStrict: bool
+    frameDeny: bool
+    noSniff: bool
+    coopSameOrigin: bool
+    corpSameOrigin: bool
+    referrerNoReferrer: bool
+    hstsEnabled: bool
+    maxBodyBytes: usize
+    maxHeaderBytes: usize
+}
+
+record WebRateBucket {
+    windowStartTick: u64
+    windowTicks: u64
+    maxRequests: u32
+    usedRequests: u32
+}
+
+export function webVersionCode(): int { return 105 }
+
+export function webSecurityDefaultPolicy(out: *WebSecurityPolicy): void {
+    out.cspStrict = true
+    out.frameDeny = true
+    out.noSniff = true
+    out.coopSameOrigin = true
+    out.corpSameOrigin = true
+    out.referrerNoReferrer = true
+    out.hstsEnabled = true
+    out.maxBodyBytes = 1048576 as usize
+    out.maxHeaderBytes = 16384 as usize
+}
+
+export function webSafeBodySize(policy: *WebSecurityPolicy, bodyLen: usize): bool {
+    return bodyLen <= policy.maxBodyBytes
+}
+
+export function webPathSafe(path: []u8): bool {
+    if len(path) == 0 as usize || path[0] != 47 as u8 { return false }
+    let i: usize = 0 as usize
+    while i < len(path) {
+        let c: u8 = path[i]
+        if c < 32 as u8 || c == 127 as u8 || c == 92 as u8 { return false }
+        if c == 46 as u8 && i + 1 as usize < len(path) && path[i + 1 as usize] == 46 as u8 {
+            return false
+        }
+        i = i + 1 as usize
+    }
+    return true
+}
+
+export function webOriginAllowed(origin: []u8, expectedHost: []u8): bool {
+    // Expect "https://<host>" or "http://<host>" exact prefix + host match
+    if len(expectedHost) == 0 as usize || len(origin) < len(expectedHost) + 7 as usize {
+        return false
+    }
+    let off: usize = 0 as usize
+    if origin[0] == 104 as u8 && origin[1] == 116 as u8 && origin[2] == 116 as u8 && origin[3] == 112 as u8 {
+        if origin[4] == 58 as u8 && origin[5] == 47 as u8 && origin[6] == 47 as u8 {
+            off = 7 as usize
+        } else if len(origin) >= len(expectedHost) + 8 as usize && origin[4] == 115 as u8 && origin[5] == 58 as u8 && origin[6] == 47 as u8 && origin[7] == 47 as u8 {
+            off = 8 as usize
+        } else {
+            return false
+        }
+    } else {
+        return false
+    }
+    if len(origin) - off != len(expectedHost) {
+        return false
+    }
+    let i: usize = 0 as usize
+    while i < len(expectedHost) {
+        if origin[off + i] != expectedHost[i] { return false }
+        i = i + 1 as usize
+    }
+    return true
+}
+
+export function webRateLimiterInit(bucket: *WebRateBucket, nowTick: u64, windowTicks: u64, maxRequests: u32): void {
+    bucket.windowStartTick = nowTick
+    bucket.windowTicks = windowTicks
+    bucket.maxRequests = maxRequests
+    bucket.usedRequests = 0 as u32
+}
+
+export function webRateLimiterAllow(bucket: *WebRateBucket, nowTick: u64): bool {
+    if nowTick >= bucket.windowStartTick + bucket.windowTicks {
+        bucket.windowStartTick = nowTick
+        bucket.usedRequests = 0 as u32
+    }
+    if bucket.usedRequests >= bucket.maxRequests { return false }
+    bucket.usedRequests = bucket.usedRequests + 1 as u32
+    return true
+}
+
+export function webEscapeHtml(src: []u8, dst: []u8): usize {
+    let si: usize = 0 as usize
+    let di: usize = 0 as usize
+    while si < len(src) {
+        let c: u8 = src[si]
+        if c == 60 as u8 { // &lt;
+            if di + 4 as usize > len(dst) { return 0 as usize }
+            dst[di] = 38 as u8 dst[di + 1 as usize] = 108 as u8 dst[di + 2 as usize] = 116 as u8 dst[di + 3 as usize] = 59 as u8
+            di = di + 4 as usize
+        } else if c == 62 as u8 { // &gt;
+            if di + 4 as usize > len(dst) { return 0 as usize }
+            dst[di] = 38 as u8 dst[di + 1 as usize] = 103 as u8 dst[di + 2 as usize] = 116 as u8 dst[di + 3 as usize] = 59 as u8
+            di = di + 4 as usize
+        } else if c == 38 as u8 { // &amp;
+            if di + 5 as usize > len(dst) { return 0 as usize }
+            dst[di] = 38 as u8 dst[di + 1 as usize] = 97 as u8 dst[di + 2 as usize] = 109 as u8 dst[di + 3 as usize] = 112 as u8 dst[di + 4 as usize] = 59 as u8
+            di = di + 5 as usize
+        } else if c == 34 as u8 { // &quot;
+            if di + 6 as usize > len(dst) { return 0 as usize }
+            dst[di] = 38 as u8 dst[di + 1 as usize] = 113 as u8 dst[di + 2 as usize] = 117 as u8 dst[di + 3 as usize] = 111 as u8 dst[di + 4 as usize] = 116 as u8 dst[di + 5 as usize] = 59 as u8
+            di = di + 6 as usize
+        } else {
+            if di + 1 as usize > len(dst) { return 0 as usize }
+            dst[di] = c
+            di = di + 1 as usize
+        }
+        si = si + 1 as usize
+    }
+    return di
+}
+
+export function webConstantTimeTokenEqual(a: []u8, b: []u8): bool {
+    if len(a) != len(b) || len(a) == 0 as usize { return false }
+    let bad: usize = 0 as usize
+    let i: usize = 0 as usize
+    while i < len(a) {
+        if a[i] != b[i] { bad = bad + 1 as usize }
+        i = i + 1 as usize
+    }
+    return bad == 0 as usize
+}

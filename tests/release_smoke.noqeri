@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: Apache-2.0
+import "../src/web.noqeri"
+
+function require(ok: bool): void {
+    if !ok { let bad: *u8 = 0 as *u8 print(bad[0]) }
+}
+
+function test_web(): int {
+    let pol: WebSecurityPolicy
+    webSecurityDefaultPolicy(&pol)
+    require(pol.cspStrict && pol.frameDeny && pol.noSniff && pol.coopSameOrigin)
+    require(webSafeBodySize(&pol, 4096 as usize))
+    require(!webSafeBodySize(&pol, 2097152 as usize))
+
+    // "/app" valid; "/../etc" rejected
+    let goodPath: [u8; 4]
+    goodPath[0] = 47 as u8 goodPath[1] = 97 as u8 goodPath[2] = 112 as u8 goodPath[3] = 112 as u8
+    require(webPathSafe(slice(&goodPath[0 as usize], 4 as usize)))
+
+    let badPath: [u8; 7]
+    badPath[0] = 47 as u8 badPath[1] = 46 as u8 badPath[2] = 46 as u8 badPath[3] = 47 as u8 badPath[4] = 101 as u8 badPath[5] = 116 as u8 badPath[6] = 99 as u8
+    require(!webPathSafe(slice(&badPath[0 as usize], 7 as usize)))
+
+    // Rate limiting
+    let rl: WebRateBucket
+    webRateLimiterInit(&rl, 100 as u64, 10 as u64, 2 as u32)
+    require(webRateLimiterAllow(&rl, 101 as u64))
+    require(webRateLimiterAllow(&rl, 102 as u64))
+    require(!webRateLimiterAllow(&rl, 103 as u64))
+    require(webRateLimiterAllow(&rl, 110 as u64))
+
+    // HTML escaping "<a&>" -> "&lt;a&amp;&gt;" (13 bytes)
+    let raw: [u8; 4]
+    raw[0] = 60 as u8 raw[1] = 97 as u8 raw[2] = 38 as u8 raw[3] = 62 as u8
+    let escaped: [u8; 32]
+    let elen: usize = webEscapeHtml(slice(&raw[0 as usize], 4 as usize), slice(&escaped[0 as usize], 32 as usize))
+    require(elen == 14 as usize)
+    require(escaped[0] == 38 as u8 && escaped[1] == 108 as u8 && escaped[3] == 59 as u8)
+
+    print("noqeri-web package tests: OK")
+    return 0
+}
+
+test_web()

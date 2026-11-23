@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: Apache-2.0
+// Pure Noqeri zero-Node static multi-page site for noqeri-web.
+import "noqeri/ui" as ui
+
+theme {
+    primary: "#fb5607"
+    background: "#f8fafc"
+    surface: "#ffffff"
+    text: "#182333"
+    radius: 12
+}
+
+route "/" {
+    main class: "nui-root" {
+        div class: "nui-container nui-stack" {
+            ui.NavLink("Home", "/")
+            ui.NavLink("Packages", "/packages")
+            ui.NavLink("Docs", "/docs")
+            ui.NavLink("Security", "/security")
+            ui.PageHeader("NOQERI WEB", "Full Websites in Pure Noqeri", "Compiled and served directly by the native Noqeri runtime without Node.js or client scripts.")
+            ui.SecurityBadge("CSP strict / Zero Node.js")
+            ui.Card("Core & Stdlib Ready", "Pairs with noqeri/http, noqeri/json, noqeri/crypto, noqeri/sqlite, and NoeSQL.")
+            ui.PolicyBanner("Hardened by Default", "Every native HTTP response includes X-Content-Type-Options, X-Frame-Options, COOP, CORP, Permissions-Policy, and strict CSP.")
+        }
+    }
+}
+
+route "/packages" {
+    main class: "nui-root" {
+        div class: "nui-container nui-stack" {
+            ui.PageHeader("PACKAGES", "Verified .ndl Ecosystem", "Offline reproducible builds with SHA-256 lockfile verification.")
+            ui.AuditSummary("noqeri/web", "ABI v2", "noqeri/http + noqeri/json + noqeri/crypto")
+            ui.AuditSummary("noqeri/sqlite", "ABI v2", "noqeri/fs + noqeri/std-io")
+            ui.LinkButton("Back Home", "/")
+        }
+    }
+}
+
+route "/docs" {
+    main class: "nui-root" {
+        div class: "nui-container nui-stack" {
+            ui.PageHeader("DOCS", "Noqeri Web Architecture", "Zero-Node native server and static site compiler.")
+            ui.Callout("Quick Start", "Run bash scripts/native.sh serve 8080 to host live CSRF-protected routes.")
+            ui.LinkButton("Back Home", "/")
+        }
+    }
+}
+
+route "/security" {
+    main class: "nui-root" {
+        div class: "nui-container nui-stack" {
+            ui.PageHeader("SECURITY", "Defense in Depth", "Origin checking, HttpOnly SameSite=Strict session cookies, CSRF nonces, and header isolation.")
+            ui.SecurityAlert("No Client JS Required", "Interactive forms and counters execute directly via server-validated POST actions.")
+            ui.LinkButton("Back Home", "/")
+        }
+    }
+}
