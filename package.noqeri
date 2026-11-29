@@ -1,6 +1,6 @@
 package {
     name: "noqeri/web"
-    version: "1.0.0"
+    version: "0.1.5.2"
     edition: "2026"
     entry: "src/web.noqeri"
     profile: "library"
@@ -9,7 +9,7 @@ package {
 }
 
 dependencies {
-    http: "noqeri/http@1.0.0"
-    json: "noqeri/json@1.0.0"
-    crypto: "noqeri/crypto@1.0.0"
+    http: "noqeri/http@0.1.5.2"
+    json: "noqeri/json@0.1.5.2"
+    crypto: "noqeri/crypto@0.1.5.2"
 }

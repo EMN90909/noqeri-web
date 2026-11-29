@@ -1,10 +1,27 @@
 import React,{useState} from 'react'
 import {Page} from '../components.jsx'
+
 const commands={
-  macOS:'git clone https://github.com/EMN90909/Noqeri.git\ncd Noqeri\n# Requires a trusted Noqeri compiler seed, then:\nexport NOQERI_STAGE0=/absolute/path/to/trusted/noqeri\nsh scripts/build.sh\nnode scripts/qualify-release.mjs',
-  Linux:'git clone https://github.com/EMN90909/Noqeri.git\ncd Noqeri\n# Requires a trusted Noqeri compiler seed, then:\nexport NOQERI_STAGE0=/absolute/path/to/trusted/noqeri\nsh scripts/build.sh\nnode scripts/qualify-release.mjs',
-  Windows:"git clone https://github.com/EMN90909/Noqeri.git\ncd Noqeri\n# Requires an independently verified trusted compiler seed\n$env:NOQERI_STAGE0 = \"C:/path/to/trusted/noqeri.exe\"\nPowerShell -NoProfile -File scripts/build.ps1\nnode scripts/qualify-release.mjs",
-  Manual:'Source downloads are not compiled installers. Read Doc/SELF_HOSTING.md and supply a trusted NOQERI_STAGE0 before building. No verified bootstrap seed is bundled.'
+  macOS:'curl -fL https://github.com/EMN90909/Noqeri/releases/download/v0.1.5.2/noqeri-sdk-0.1.5.2-macos-aarch64.tar.gz -o noqeri-sdk.tar.gz\ntar -xzf noqeri-sdk.tar.gz\n./noqeri-sdk/bin/noqeri --version\n./noqeri-sdk/bin/noqeri pkg --help',
+  Linux:'curl -fL https://github.com/EMN90909/Noqeri/releases/download/v0.1.5.2/noqeri-sdk-0.1.5.2-linux-x86_64.tar.gz -o noqeri-sdk.tar.gz\ntar -xzf noqeri-sdk.tar.gz\n./noqeri-sdk/bin/noqeri --version\n./noqeri-sdk/bin/noqeri pkg --help',
+  Windows:'Invoke-WebRequest https://github.com/EMN90909/Noqeri/releases/download/v0.1.5.2/noqeri-sdk-0.1.5.2-windows-x86_64.zip -OutFile noqeri-sdk.zip\nExpand-Archive noqeri-sdk.zip -DestinationPath .\n.\\noqeri-sdk\\bin\\noqeri.exe --version\n.\\noqeri-sdk\\bin\\noqeri.exe pkg --help',
+  Manual:'The v0.1.5.2 SDK contains the compiler, runtime, standard library, Nodules package manager and build tools. If a host asset is unavailable, build from the official Noqeri source and run the release qualification gates.'
 }
-const steps=[['Get source','Clone the official repository or download the source archive.'],['Supply seed','Set NOQERI_STAGE0 to a trusted executable capable of compiling Compiler/selfhost/main.nqr.'],['Build and verify','Run the platform build script. A source download alone does not provide a runnable Noqeri compiler.'],['Qualification','Run node scripts/qualify-release.mjs; missing prerequisites must report failure rather than certification.']]
-export function Install(){const[os,setOs]=useState('Linux'),[open,setOpen]=useState(0),[copied,setCopied]=useState(false);async function copy(){await navigator.clipboard?.writeText(commands[os]);setCopied(true);setTimeout(()=>setCopied(false),1300)}return <Page kicker="INSTALL / SOURCE BOOTSTRAP" title="Get Noqeri source and qualify a compiler." intro="Noqeri 0.7 is a development release. These steps require a separately trusted compiler seed, and successful source download does not prove a runnable compiler."><div className="os-selector">{Object.keys(commands).map(x=><button key={x} className={os===x?'active':''} onClick={()=>setOs(x)}>{x}</button>)}</div><section className="install-command"><header><span>INSTALL / {os.toUpperCase()}</span><button onClick={copy}>{copied?'Copied to clipboard ✓':'Copy command'}</button></header><pre><code>{commands[os]}</code></pre></section><div className="install-helper">Commands are intentionally plain so you can inspect every step.</div><section className="install-stepper">{steps.map((s,i)=><article key={s[0]} className={open===i?'open':''}><button onClick={()=>setOpen(i)}><b>{i+1}</b><span>{s[0]}</span><em>+</em></button>{open===i&&<p>{s[1]}</p>}</article>)}</section><section className="notice" aria-label="NoeSQL npm release status"><h3>NoeSQL for npm projects</h3><p>NoeSQL has a Node.js API manifest for the experimental 0.7.6 source. The npm release is <strong>not yet verified as public</strong>. Once officially published and verified, the expected package command is <code>npm install noesql@0.7.6</code>.</p><p>The current public Noqeri compiler cannot yet be described as a verified native NoeSQL → Zig relational engine. Check <a href="https://github.com/EMN90909/NoeSQL/blob/main/Doc/NOESQL_076_COMPONENT_GATES.md">NoeSQL qualification gates</a> before integrating it with production data.</p></section></Page>}
+const steps=[
+  ['Download the SDK','Each official host archive contains the Noqeri compiler, NQRI runtime, standard library, Nodules package manager and build tools.'],
+  ['Verify the toolchain','Run `noqeri --version`, then inspect the bundled release manifest and SHA-256 checksums.'],
+  ['Create or build','Use `noqeri new`, `noqeri check`, `noqeri build-exe` and `noqeri pkg` without Node.js or an external runtime.'],
+  ['Publish a Nodule','Set `NOQERI_NODULES_URL` and `NOQERI_REGISTRY_TOKEN`, then run `noqeri pkg pack` and `noqeri pkg publish`.']
+]
+
+export function Install(){
+  const[os,setOs]=useState('Linux'),[open,setOpen]=useState(0),[copied,setCopied]=useState(false)
+  async function copy(){await navigator.clipboard?.writeText(commands[os]);setCopied(true);setTimeout(()=>setCopied(false),1300)}
+  return <Page kicker="INSTALL / SDK 0.1.5.2" title="Download the complete Noqeri toolchain." intro="Every official SDK archive bundles the compiler, runtime, standard library, Nodules package manager and build tools so a new installation can compile and package Noqeri projects immediately.">
+    <div className="os-selector">{Object.keys(commands).map(x=><button key={x} className={os===x?'active':''} onClick={()=>setOs(x)}>{x}</button>)}</div>
+    <section className="install-command"><header><span>INSTALL / {os.toUpperCase()}</span><button onClick={copy}>{copied?'Copied to clipboard ✓':'Copy command'}</button></header><pre><code>{commands[os]}</code></pre></section>
+    <div className="install-helper">The SDK is a complete local toolchain: compiler, runtime, standard library, build tools and Nodules package manager.</div>
+    <section className="install-stepper">{steps.map((s,i)=><article key={s[0]} className={open===i?'open':''}><button onClick={()=>setOpen(i)}><b>{i+1}</b><span>{s[0]}</span><em>+</em></button>{open===i&&<p>{s[1]}</p>}</article>)}</section>
+    <section className="notice" aria-label="NoeSQL npm release status"><h3>NoeSQL 0.7.6 / npm package</h3><p>The NoeSQL npm publication is not yet verified as public. The expected command after signed publication is <code>npm install noesql@0.7.6</code>.</p></section>
+  </Page>
+}

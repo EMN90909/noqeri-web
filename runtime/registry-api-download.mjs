@@ -15,19 +15,19 @@ export class RegistryError extends Error {
 }
 
 export function registryBaseUrl(env = process.env) {
-  const value = env.NOQERI_REGISTRY_API_URL
-  if (!value) throw new RegistryError('NOQERI_REGISTRY_API_URL must point to the deployed Registry API', 503)
+  const value = env.NOQERI_NODULES_URL || env.NOQERI_REGISTRY_API_URL
+  if (!value) throw new RegistryError('NOQERI_NODULES_URL must point to the deployed Nodules API', 503)
   let url
   try { url = new URL(value) } catch { throw new RegistryError('invalid Registry API URL', 503) }
   if (url.username || url.password || url.search || url.hash || (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))) {
-    throw new RegistryError('Registry API requires HTTPS (except localhost) and no URL credentials', 503)
+    throw new RegistryError('Nodules API requires HTTPS (except localhost) and no URL credentials', 503)
   }
   return url.href.replace(/\/$/, '')
 }
 
 async function request(path, limit, fetchImpl = globalThis.fetch) {
   const response = await fetchImpl(registryBaseUrl() + path, {
-    headers: { Accept: path.endsWith('/download') ? 'application/vnd.noqeri.package+gzip' : 'application/json' },
+    headers: { Accept: path.endsWith('/download') ? 'application/vnd.noqeri.nodule+gzip' : 'application/json' },
     redirect: 'error', signal: AbortSignal.timeout(10000)
   })
   if (!response.ok) throw new RegistryError('registry service returned ' + response.status, response.status === 404 ? 404 : 502)
@@ -42,7 +42,7 @@ export async function registryIndex() {
   const { bytes } = await request('/v1/index', MAX_INDEX_BYTES)
   let result
   try { result = JSON.parse(bytes.toString('utf8')) } catch { throw new RegistryError('invalid registry JSON') }
-  if (!result || !Array.isArray(result.packages)) throw new RegistryError('invalid Registry API index')
+  if (!result || !Array.isArray(result.packages)) throw new RegistryError('invalid Nodules API index')
   return result
 }
 

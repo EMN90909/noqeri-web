@@ -1,4 +1,4 @@
-# Noqeri Web
+# Noqeri Web / SDK 0.1.5.2
 
 Official website, documentation and Registry/package browser for Noqeri. The **website itself is React + Vite**, served by a small Node HTTP transport. The application's Noqeri source files are `backend/api.noqeri`, `src/noqeri/client.noqeri`, and `public/noqeri/hello.noqeri`. Their browser-compatible transport output uses **`.mjs`**; this is **not** a binary `.nqri` object.
 
@@ -9,6 +9,8 @@ The website can run without a qualified Noqeri Stage-2 native toolchain. Its act
 As of October 21, 2026, the only three `.nqr` and two `.nqo` paths remaining on `main` are **test fixtures under `tests/fixtures/legacy/`**. Active Noqeri source consists of three `.noqeri` files, and the website's generated browser modules use `.mjs` rather than `.nqri`.
 
 The `/api/db-demo` route no longer opens the legacy NoqeriDB `.nqdb` format. It uses `runtime/noesql-demo.mjs` and fails with **503** if the private NoeSQL module is not installed. This prevents silently persisting unrelated database formats.
+
+The future publication command for the verified NoeSQL package is `npm install noesql@0.7.6`; until that package is independently verified, the website does not claim that the archive is published or production-ready.
 
 ## Registry migration without breaking the website
 
